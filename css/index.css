@@ -86,18 +86,12 @@ h1, h2 { font-family: 'Fraunces', serif; font-weight: 500; margin: 0; color: var
     padding: 40px 56px 56px;
   }
 
-  .aura-bottom-nav {
-    position: static;
-    transform: none;
-    width: 100%;
-    max-width: none;
-    margin: 0 0 28px;
-    justify-content: flex-start;
-    gap: 6px;
-  }
-  .aura-bottom-nav .nav-item { flex: none; flex-direction: row; padding: 8px 18px; border-radius: 14px; }
+  #owner-view .aura-bottom-nav { box-sizing: border-box; width: calc(100% - 36px); max-width: 640px; padding: 8px; gap: 6px; justify-content: space-between; flex-wrap: nowrap; }
+  .aura-bottom-nav .nav-item { box-sizing: border-box; flex: 1 1 0; min-width: 0; flex-direction: row; gap: 8px; padding: 6px 10px; border-radius: 14px; white-space: nowrap; }
   .aura-bottom-nav .nav-item.active { background: var(--bg-card-2); }
-  #owner-view { padding-bottom: 0; }
+  .aura-bottom-nav .nav-icon { display: flex; line-height: 1; }
+  .aura-bottom-nav .nav-icon .ic.ic.ic { width: 34px; height: 34px; border-radius: 10px; font-size: 1.2rem; }
+  #owner-view { padding-bottom: 40px; }
 
   .manager-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 28px; align-items: start; }
   .manager-main .card-grid { grid-template-columns: repeat(2, 1fr); }
@@ -384,3 +378,34 @@ textarea.aura-input { resize: vertical; }
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.4; transform: scale(0.75); }
 }
+.ic { color: var(--accent-gold); margin-right: .4em; }
+.btn-aura .ic, .btn-sos .ic, .scene-chip .ic, .login-role-card.active .ic, .nav-item .ic { color: inherit; }
+.nav-icon .ic, .service-icon .ic, .login-role-icon .ic, .theme-toggle .ic, .btn-logout .ic, .login-glyph .ic, .aura-glyph .ic { margin: 0; }
+
+/* Colour-coded icon badges */
+.bi-droplet,.bi-water,.bi-stars,.bi-wrench,.bi-wind{--ic:#38BDF8}
+.bi-lightning-charge,.bi-thermometer-half,.bi-hammer,.bi-lightbulb,.bi-hourglass-split,.bi-tools,.bi-exclamation-triangle,.bi-megaphone{--ic:#FBBF24}
+.bi-flower1,.bi-tree,.bi-check-circle,.bi-file-earmark-check,.bi-clipboard-check{--ic:#34D399}
+.bi-shield-exclamation,.bi-exclamation-octagon,.bi-journal-text{--ic:#F87171}
+.bi-car-front,.bi-p-square,.bi-building,.bi-wallet2,.bi-piggy-bank,.bi-check2-square,.bi-people{--ic:#A78BFA}
+.bi-flower2,.bi-cup-hot,.bi-qr-code,.bi-upc-scan{--ic:#FB7185}
+.ic.ic.ic { --tone: var(--ic, var(--accent-gold)); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 42px; height: 42px; border-radius: 12px; font-size: 1.45rem; vertical-align: middle; margin: 0 .5em 0 0; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); }
+[data-theme="light"] .ic.ic.ic { color: color-mix(in srgb, var(--tone) 62%, #000); }
+.nav-icon .ic.ic.ic, .service-icon .ic.ic.ic, .login-role-icon .ic.ic.ic { margin: 0; }
+.login-role-icon { width: 42px; }
+.login-role-card.active .ic.ic.ic { background: rgba(255,255,255,.75); color: #2A2419; }
+.theme-toggle .ic.ic.ic, .btn-logout .ic.ic.ic, .pin-key .ic.ic.ic { width: auto; height: auto; margin: 0; background: none; font-size: 1.35rem; }
+.btn-aura .ic.ic.ic, .btn-sos .ic.ic.ic { color: inherit; background: rgba(255,255,255,.2); }
+.kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 8px 0 18px; }
+.kpi-row .glass-card { text-align: center; padding: 10px 6px; }
+.kpi-row .ic.ic.ic { margin: 0; }
+.kpi-row b { display: block; font: 500 22px 'Fraunces', serif; }
+#maint-list, #hk-list, #hk-checks, #ls-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap: 10px; }
+.task-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.status-pill.done::before { background: #34D399; }
+.status-pill.wait::before { background: #FBBF24; }
+
+/* Theme-matched dropdowns */
+select, select.aura-input { background-color: var(--bg-card-solid); color: var(--text-primary); color-scheme: dark; }
+select option { background-color: var(--bg-card-solid); color: var(--text-primary); }
+[data-theme="light"] select, [data-theme="light"] select.aura-input { color-scheme: light; }

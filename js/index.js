@@ -74,6 +74,15 @@
     return profile && /^\d{4}$/.test(String(profile.pin ?? '')) ? String(profile.pin) : DEFAULT_PIN;
   }
 
+  function getStaffAccounts() {
+    try {
+      const list = JSON.parse(readStorage('aura_staff_accounts', 'null'));
+      if (Array.isArray(list)) return list;
+    } catch { /* fall through to migration */ }
+    const old = getProfile('staff');
+    return old?.department && old.pin ? [{ name: old.name, staffId: old.staffId, department: old.department, pin: old.pin }] : [];
+  }
+
   function cleanUnitNumber(raw) {
     return String(raw ?? '').trim().replace(/^unit\s*[:#-]?\s*/i, '');
   }
@@ -92,6 +101,10 @@
     currentRole: normalizeRole(readStorage('aura_role', 'owner')),
     theme: readStorage('aura_theme', 'dark'),
     isAuthenticated: readStorage('aura_auth', 'false') === 'true',
+    currentStaffDepartment: readStorage('aura_staff_dept', 'security'),
+    checks: { day: '', done: {} },
+    lsReports: [],
+    stats: { day: '', parcels: 0, scans: 0, seeded: false },
 
     unit: { name: getOwnerUnitName(), thermostat: 72, activeScene: 'Home' },
 
@@ -144,6 +157,36 @@
 
   const ASSIGNEES = ['Marcus (Facilities)', 'Priya (Facilities)', 'Denny (HVAC contractor)'];
 
+  state.sosAlerts = [];
+  state.managerFeed.incidents = [];
+  const PERSIST = ['unit','storageUnit','parkingBay','aiCard','lockers','bills','guestPass','governance','managerFeed','staffTasks','valetQueue','sosAlerts','checks','lsReports','stats'];
+
+  function saveState() {
+    writeStorage('aura_app_state', JSON.stringify(state));
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(readStorage('aura_app_state', 'null'));
+      if (!saved) return;
+      PERSIST.forEach(k => {
+        const v = saved[k];
+        if (!v || typeof v !== 'object' || Array.isArray(v) !== Array.isArray(state[k])) return;
+        state[k] = Array.isArray(v) ? v : { ...state[k], ...v };
+      });
+    } catch { /* unreadable data: keep defaults */ }
+  }
+  loadState();
+  if (!state.stats.seeded) {
+    const sample = [['H1', 'Cleaning booking', 'Unit 14B · 11:00 AM', 'housekeeping'], ['H2', 'Pressing booking', 'Unit 6A · 2:00 PM', 'housekeeping']];
+    sample.forEach(([id, title, detail, dept]) => state.managerFeed.tickets.push({ id, title, detail, dept, assignee: null, status: 'open' }));
+    state.managerFeed.metrics.openTickets += sample.length;
+    const hvac = state.managerFeed.tickets.find(t => t.id === 'T1');
+    if (hvac) hvac.aiPriority = 'High';
+    state.lsReports.push({ text: 'Sample: trim hedges beside the Terrace', time: 'Today' });
+    state.stats.seeded = true;
+  }
+
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
@@ -164,12 +207,12 @@
     instance?.hide();
   }
 
-  function showToast(message, glyph = '🏘️') {
+  function showToast(message, glyph = 'bi-buildings') {
     const host = $('#toast-host');
     if (!host) return;
     const el = document.createElement('div');
     el.className = 'aura-toast';
-    el.innerHTML = `<span class="toast-glyph">${glyph}</span><span>${escapeHtml(message)}</span>`;
+    el.innerHTML = `<span class="toast-glyph"><i class="bi ${glyph}"></i></span><span>${escapeHtml(message)}</span>`;
     host.appendChild(el);
     setTimeout(() => {
       el.classList.add('toast-out');
@@ -178,6 +221,7 @@
   }
 
   function renderAiCard() {
+    saveState();
     const card = $('#aura-ai-card');
     const label = $('#aura-label');
     const text = $('#aura-dynamic-text');
@@ -191,7 +235,7 @@
     card.classList.toggle('aura-card-alert', !state.aiCard.done && state.aiCard.type !== 'sunset');
   }
 
-  function pushAlert({ type, text, actionLabel, meta = null, toast = null, toastGlyph = '🏘️' }) {
+  function pushAlert({ type, text, actionLabel, meta = null, toast = null, toastGlyph = 'bi-buildings' }) {
     state.aiCard = { type, label: 'Aura noticed', text, actionLabel, done: false, meta };
     renderAiCard();
     if (toast) showToast(toast, toastGlyph);
@@ -252,6 +296,9 @@
     if (role === 'owner') unitField?.classList.remove('d-none');
     if (role === 'staff') staffField?.classList.remove('d-none');
     if (role === 'manager') managerField?.classList.remove('d-none');
+
+    const select = $('#login-staff-department');
+    if (select) select.value = getProfile('staff')?.department || state.currentStaffDepartment;
   }
 
   function highlightLoginRole(r) {
@@ -366,7 +413,31 @@
     const validPin = getRolePin(role);
     const errorEl = $('#login-error');
 
-    if (pinBuffer === validPin) {
+    const dept = $('#login-staff-department')?.value;
+    const accounts = role === 'staff' ? getStaffAccounts() : [];
+    const registered = accounts.filter(a => a.department === dept);
+    const account = registered.find(a => a.pin === pinBuffer);
+    const demo = !registered.length && pinBuffer === DEFAULT_PIN;
+    if (role === 'staff' && !account && !demo && accounts.some(a => a.pin === pinBuffer)) {
+      if (errorEl) errorEl.textContent = 'Access denied: this PIN is not authorized for the selected department.';
+      pinBuffer = '';
+      updateLoginDots();
+      return;
+    }
+
+    if (role === 'staff' ? Boolean(account || demo) : pinBuffer === validPin) {
+      if (role === 'staff') {
+        if (account) saveProfile('staff', { role, ...account });
+        else {
+          removeStorage(profileKeyFor('staff'));
+          const heading = $('#staff-view .aura-header h1');
+          const eyebrow = $('#staff-view .aura-header .eyebrow');
+          if (heading) heading.textContent = 'Staff console';
+          if (eyebrow) eyebrow.textContent = 'Front Desk';
+        }
+        state.currentStaffDepartment = dept;
+        writeStorage('aura_staff_dept', dept);
+      }
       state.isAuthenticated = true;
       writeStorage('aura_auth', 'true');
       if (errorEl) errorEl.textContent = '\u00A0';
@@ -426,6 +497,7 @@
     if (form) form.dataset.role = role;
 
     signupFieldRole = role;
+    $('#signup-dept-group')?.classList.toggle('d-none', role !== 'staff');
   }
 
   function showLoginViewFor(role) {
@@ -459,19 +531,28 @@
       const pin = $('#signup-pin')?.value.trim() ?? '';
 
       if (!name) {
-        showToast('Please enter your full name', '⚠️');
+        showToast('Please enter your full name', 'bi-exclamation-triangle');
         return;
       }
       if (!roleValue) {
-        showToast(`Please enter your ${cfg.label}`, '⚠️');
+        showToast(`Please enter your ${cfg.label}`, 'bi-exclamation-triangle');
         return;
       }
       if (!/^\d{4}$/.test(pin)) {
-        showToast('PIN must be exactly 4 digits', '⚠️');
+        showToast('PIN must be exactly 4 digits', 'bi-exclamation-triangle');
         return;
       }
 
-      saveProfile(role, { role, name, pin, [cfg.profileKey]: roleValue });
+      if (role === 'staff') {
+        if (pin === DEFAULT_PIN) {
+          showToast('1234 is reserved for demo access. Choose another PIN.', 'bi-exclamation-triangle');
+          return;
+        }
+        const department = $('#signup-department').value;
+        const others = getStaffAccounts().filter(a => !(a.department === department && a.staffId === roleValue));
+        writeStorage('aura_staff_accounts', JSON.stringify([...others, { name, staffId: roleValue, department, pin }]));
+      }
+      saveProfile(role, { role, name, pin, [cfg.profileKey]: roleValue, ...(role === 'staff' && { department: $('#signup-department').value }) });
       if (role === 'owner') writeStorage('aura_unit', roleValue);
       syncOwnerUnit();
 
@@ -487,7 +568,7 @@
 
       showLoginViewFor(role);
       setLoginGreeting(`Welcome, ${name}! Please enter your PIN to sign in as ${ROLE_LABELS[role]}.`);
-      showToast(`Account created for ${name}. Sign in to continue.`, '✨');
+      showToast(`Account created for ${name}. Sign in to continue.`, 'bi-stars');
     });
   }
 
@@ -552,11 +633,12 @@
   }
 
   function renderOwner() {
+    setThermostat(state.unit.thermostat, state.unit.activeScene);
     const f = $('#finance-cards-container');
     if (f) {
       f.innerHTML = state.bills.map(b => `
         <div class="glass-card d-flex justify-content-between align-items-center">
-          <div><span class="card-label d-block">${b.label}</span><span class="card-value-sm text-muted-aura">${b.dueDate}</span></div>
+          <div><span class="card-label d-block"><i class="bi bi-${({ electricity: 'lightning-charge', water: 'droplet', hoa: 'building' })[b.id]} ic"></i>${b.label}</span><span class="card-value-sm text-muted-aura">${b.dueDate}</span></div>
           <div class="d-flex align-items-center gap-2">
             <span class="card-value">$${b.amount.toFixed(2)}</span>
             <button type="button" class="btn-sm-aura ${b.status === 'paid' ? 'btn-outline-aura' : 'btn-aura'} pay-btn" data-id="${b.id}" ${b.status === 'paid' ? 'disabled' : ''}>${b.status === 'paid' ? 'Paid ✓' : 'Pay'}</button>
@@ -569,7 +651,7 @@
     if (l) {
       l.innerHTML = state.lockers.map(lk => `
         <div class="glass-card d-flex justify-content-between align-items-center">
-          <div><span class="card-label">Locker ${lk.locker}</span><p class="card-value-sm mb-0">${lk.carrier} · Code ${lk.code}</p></div>
+          <div>${badge('box-seam')}<span class="card-label">Locker ${lk.locker}</span><p class="card-value-sm mb-0">${lk.carrier} · Code ${lk.code}</p></div>
           <button type="button" class="btn-sm-aura ${lk.claimed ? 'btn-outline-aura' : 'btn-aura'} claim-btn" data-id="${lk.id}" ${lk.claimed ? 'disabled' : ''}>${lk.claimed ? 'Claimed' : 'Claim'}</button>
         </div>
       `).join('');
@@ -587,6 +669,7 @@
   }
 
   function renderGovernance() {
+    saveState();
     const pctLabel = $('#reserve-fund-pct');
     const bar = $('#reserve-fund-bar');
     if (pctLabel) pctLabel.textContent = `${state.governance.reserveFundPct}% funded`;
@@ -620,6 +703,7 @@
     if (slider) slider.value = value;
     if (readout) readout.textContent = `${value}°F`;
     $$('.scene-chip').forEach(c => c.classList.toggle('active', c.dataset.scene === sceneName));
+    saveState();
   }
 
   function seededRandom(seed) {
@@ -668,6 +752,7 @@
   }
 
   function renderQr() {
+    saveState();
     const wrap = $('#qr-wrap');
     const codeText = $('#qr-code-text');
     if (wrap) wrap.innerHTML = buildQrSvg(state.guestPass.code);
@@ -689,16 +774,20 @@
       state.unit.thermostat = value;
       const readout = $('#temp-readout');
       if (readout) readout.textContent = `${value}°F`;
+      saveState();
       if (state.unit.activeScene && SCENE_PRESETS[state.unit.activeScene] !== value) {
         state.unit.activeScene = null;
         $$('.scene-chip').forEach(c => c.classList.remove('active'));
+        saveState();
       }
     });
 
     $('#valet-request-btn')?.addEventListener('click', function () {
+      state.valetQueue.push({ id: `V${Date.now()}`, unit: getOwnerUnitShort(), car: 'Range Rover', bay: state.parkingBay.bay, status: 'Requested' });
+      renderStaff();
       this.textContent = 'Valet Requested ✓';
       this.disabled = true;
-      setTimeout(() => { this.textContent = 'Request valet'; this.disabled = false; }, 2000);
+      setTimeout(() => { this.innerHTML = '<i class="bi bi-car-front ic" aria-hidden="true"></i>Request valet'; this.disabled = false; }, 2000);
     });
 
     $('#aura-action-btn')?.addEventListener('click', resolveAiCard);
@@ -753,6 +842,9 @@
         const label2 = $('#sos-label');
         if (label2) label2.textContent = 'Alert sent ✓';
         if (confirm) confirm.textContent = 'Front desk notified — help is on the way.';
+        state.sosAlerts.unshift({ id: `A${Date.now()}`, unit: state.unit.name, time: new Date().toLocaleString(), status: 'active' });
+        renderManager();
+        renderStaff();
         setTimeout(() => { if (label2) label2.textContent = 'Emergency SOS'; }, 4000);
       }
     });
@@ -769,19 +861,25 @@
       const service = $('#booking-service-name')?.textContent || 'your service';
       const time = $('#booking-time')?.value || '';
       this.dataset.lastBooking = `${service} at ${time}`;
+      const id = `T${Date.now()}`;
+      const title = `${service} booking`;
+      state.managerFeed.tickets.push({ id, title, detail: `${state.unit.name} · ${time}`, assignee: null, status: 'open', dept: ['Cleaning', 'Pressing'].includes(service) ? 'housekeeping' : ['Plumbing', 'Handyman'].includes(service) ? 'maintenance' : 'concierge' });
+      state.managerFeed.metrics.openTickets += 1;
+      renderManager();
+      renderStaff();
     });
 
     function castVote(choice) {
       state.governance.vote.choice = choice;
       renderGovernance();
       hideModal('#voteModal');
-      showToast(choice === 'yes' ? 'Vote recorded: In Favor ✓' : 'Vote recorded: Opposed ✕', '🗳');
+      showToast(choice === 'yes' ? 'Vote recorded: In Favor ✓' : 'Vote recorded: Opposed ✕', 'bi-check2-square');
     }
     $('#vote-yes-btn')?.addEventListener('click', () => castVote('yes'));
     $('#vote-no-btn')?.addEventListener('click', () => castVote('no'));
 
     $('#policies-btn')?.addEventListener('click', () => {
-      showToast('Building policies document opened', '📄');
+      showToast('Building policies document opened', 'bi-file-earmark-text');
     });
   }
 
@@ -868,14 +966,16 @@
   }
 
   function renderManager() {
+    renderAlerts();
+    saveState();
     const m = $('#manager-metrics');
     if (m) {
       const { occupancy, hoaCollected, openTickets, staffOnShift } = state.managerFeed.metrics;
       m.innerHTML = `
-        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">${occupancy}%</p><span class="card-label">Occupancy</span></div></div>
-        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">$${hoaCollected.toFixed(1)}k</p><span class="card-label">HOA Dues</span></div></div>
-        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">${openTickets}</p><span class="card-label">Open Tickets</span></div></div>
-        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">${staffOnShift}</p><span class="card-label">Staff On Shift</span></div></div>
+        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">${occupancy}%</p><span class="card-label"><i class="bi bi-people ic" aria-hidden="true"></i>Occupancy</span></div></div>
+        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">$${hoaCollected.toFixed(1)}k</p><span class="card-label"><i class="bi bi-building ic" aria-hidden="true"></i>HOA Dues</span></div></div>
+        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">${openTickets}</p><span class="card-label"><i class="bi bi-ticket-perforated ic" aria-hidden="true"></i>Open Tickets</span></div></div>
+        <div class="col-6 col-lg-3"><div class="glass-card text-center"><p class="card-value">${staffOnShift}</p><span class="card-label"><i class="bi bi-person-badge ic" aria-hidden="true"></i>Staff On Shift</span></div></div>
       `;
     }
 
@@ -883,7 +983,7 @@
     if (p) {
       p.innerHTML = state.managerFeed.permits.map(pm => `
         <div class="glass-card">
-          <p class="card-label mb-1">${pm.title}</p>
+          <p class="card-label mb-1"><i class="bi bi-file-earmark-check ic" aria-hidden="true"></i>${pm.title}</p>
           <p class="card-value-sm text-muted-aura mb-2">${pm.detail}</p>
           ${pm.status === 'pending' ? `
             <div class="d-flex gap-2">
@@ -898,7 +998,8 @@
     if (t) {
       t.innerHTML = state.managerFeed.tickets.map(tk => `
         <div class="glass-card">
-          <p class="card-label mb-1">${tk.title}</p>
+          <p class="card-label mb-1">${badge(iconFor(tk.title))}${tk.title}</p>
+          <span class="status-pill mb-2">AI Priority: ${escapeHtml(tk.aiPriority || 'Normal')}</span>
           <p class="card-value-sm text-muted-aura mb-2">${tk.detail}</p>
           ${tk.assignee
             ? `<p class="card-value-sm mb-0" style="color:var(--green)">Assigned to ${tk.assignee}</p>`
@@ -930,12 +1031,12 @@
       const ticket = state.managerFeed.tickets.find(t => t.id === select.dataset.id);
       if (ticket) {
         ticket.assignee = value;
-        state.staffTasks.push({ id: `S-${ticket.id}`, label: ticket.title, due: 'ASAP', status: 'pending' });
+        if (!['maintenance', 'housekeeping'].includes(deptOf(ticket)) && !state.staffTasks.some(t => t.id === `S-${ticket.id}`)) state.staffTasks.push({ id: `S-${ticket.id}`, label: ticket.title, due: 'ASAP', status: 'pending' });
         state.managerFeed.metrics.openTickets = Math.max(0, state.managerFeed.metrics.openTickets - 1);
       }
       renderManager();
       renderStaff();
-      showToast(`${ticket ? ticket.title : 'Ticket'} assigned to ${value}`, '🛠');
+      showToast(`${ticket ? ticket.title : 'Ticket'} assigned to ${value}`, 'bi-tools');
     });
 
     $('#broadcast-form')?.addEventListener('submit', e => {
@@ -950,7 +1051,7 @@
         text: `Building alert: "${msg}"`,
         actionLabel: 'Acknowledge',
         toast: 'Broadcast sent — Owner dashboard updated',
-        toastGlyph: '⚑'
+        toastGlyph: 'bi-megaphone'
       });
 
       const audienceLabel = audience === 'all' ? 'all residents' : audience === 'owners' ? 'owners only' : 'the selected floor';
@@ -960,12 +1061,130 @@
     });
   }
 
+  const deptOf = t => t.dept || (/hvac|light|plumb|electric/i.test(t.title) ? 'maintenance' : '');
+  const bayOf = v => v.bay || (v.id === 'V2' ? 'C-02' : state.parkingBay.bay);
+  const TOTAL_BAYS = 24; // placeholder until real bay data exists
+
+  const badge = n => `<i class="bi bi-${n} ic" aria-hidden="true"></i>`;
+  const iconFor = text => [[/clean/i, 'droplet'], [/press/i, 'wind'], [/plumb|leak/i, 'wrench'], [/hvac|electric/i, 'lightning-charge'], [/light/i, 'lightbulb'], [/handyman/i, 'hammer'], [/pool/i, 'water'], [/fitness/i, 'heart-pulse'], [/lobby|elevator/i, 'building'], [/water/i, 'droplet'], [/prun|garden|terrace|hedge/i, 'flower1'], [/spa/i, 'flower2'], [/dining/i, 'cup-hot']].find(([r]) => r.test(text))?.[1] || 'clipboard-check';
+  const pill = s => `<span class="status-pill ${/done|Parked/.test(s) ? 'done' : 'wait'}">${s === 'Parked' ? 'Ready / Parked' : s}</span>`;
+
+  function rollDay() {
+    const today = new Date().toDateString();
+    if (state.stats.day !== today) Object.assign(state.stats, { day: today, parcels: 0, scans: 0 });
+  }
+
+  function renderKpis() {
+    rollDay();
+    const dept = state.currentStaffDepartment;
+    const section = $(`.dept-page[data-dept="${dept}"]`);
+    if (!section) return;
+    const of = d => state.managerFeed.tickets.filter(t => deptOf(t) === d);
+    const done = t => t.progress === 'done';
+    const today = new Date().toDateString();
+    const zones = ['Central Garden', 'Terrace', 'Pool Perimeter'].filter(z => state.checks.done[`${z}: watering`] && state.checks.done[`${z}: pruning`]).length;
+    const cars = s => state.valetQueue.filter(v => v.status === s);
+    const rows = {
+      security: () => [['shield-exclamation', 'Active SOS', state.sosAlerts.filter(a => a.status !== 'resolved').length], ['box-seam', 'Parcels Today', state.stats.parcels], ['upc-scan', 'Gate Scans', state.stats.scans]],
+      maintenance: () => [['hourglass-split', 'Open Tickets', of(dept).filter(t => !done(t)).length], ['exclamation-octagon', 'High Priority', of(dept).filter(t => !done(t) && t.aiPriority === 'High').length], ['check-circle', 'Completed', of(dept).filter(done).length]],
+      housekeeping: () => [['hourglass-split', 'Pending Requests', of(dept).filter(t => !done(t)).length], ['check-circle', 'Completed Today', of(dept).filter(t => t.doneDay === today).length], ['clipboard-check', 'Areas Checked', ['Lobby', 'Elevators', 'Fitness Studio', 'Pool Deck'].filter(n => state.checks.done[n]).length]],
+      landscaping: () => [['check-circle', 'Zones Done', zones], ['hourglass-split', 'Pending Zones', 3 - zones], ['tree', 'Outdoor Requests', state.lsReports.length]],
+      valet: () => [['p-square', 'Available Bays', TOTAL_BAYS - new Set(cars('Parked').map(bayOf)).size], ['hourglass-split', 'Retrieving', cars('Retrieving').length], ['car-front', 'Parked Cars', cars('Parked').length]]
+    };
+    let row = section.querySelector('.kpi-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'kpi-row';
+      section.querySelector('.eyebrow').after(row);
+    }
+    row.innerHTML = rows[dept]().map(([icon, label, n]) => `<div class="glass-card">${badge(icon)}<b>${n}</b><span class="card-value-sm">${label}</span></div>`).join('');
+  }
+
+  function renderDepartment() {
+    $$('.dept-page').forEach(p => p.classList.toggle('d-none', p.dataset.dept !== state.currentStaffDepartment));
+
+    const today = new Date().toDateString();
+    if (state.checks.day !== today) state.checks = { day: today, done: {} };
+
+    const tickets = (dept, box) => {
+      const el = $(box);
+      if (!el) return;
+      el.innerHTML = state.managerFeed.tickets.filter(t => deptOf(t) === dept).map(t => {
+        const p = t.progress || 'pending';
+        const [unit, time = 'Today'] = t.detail.split(' · ');
+        return `<div class="glass-card task-card">
+          <div>${badge(iconFor(t.title))}<span class="card-label">${escapeHtml(t.title.replace(' booking', ''))}</span></div>
+          <p class="card-value-sm mb-0">${escapeHtml(unit)} · ${escapeHtml(time)}</p>
+          ${pill(p)}
+          ${dept === 'maintenance' ? `<span class="status-pill">AI Priority: ${escapeHtml(t.aiPriority || 'Normal')}</span>
+          <textarea class="aura-input tech-note" data-id="${t.id}" rows="2" aria-label="Technician notes" placeholder="Technician notes">${escapeHtml(t.notes || '')}</textarea>` : ''}
+          <button type="button" class="btn-sm-aura btn-aura ticket-next" data-id="${t.id}" ${p === 'done' ? 'disabled' : ''}>${TASK_LABEL[p]}</button>
+        </div>`;
+      }).join('') || '<p class="card-value-sm">Nothing assigned yet.</p>';
+    };
+    tickets('maintenance', '#maint-list');
+    tickets('housekeeping', '#hk-list');
+
+    const checks = (box, names) => {
+      const el = $(box);
+      if (el) el.innerHTML = names.map(n => `<div class="glass-card d-flex justify-content-between align-items-center">
+        <span>${badge(iconFor(n))}<span class="card-label">${n}</span></span>
+        <button type="button" class="btn-sm-aura ${state.checks.done[n] ? 'btn-outline-aura' : 'btn-aura'} check-btn" data-name="${n}">${state.checks.done[n] ? 'Done ✓' : 'Mark done'}</button>
+      </div>`).join('');
+    };
+    checks('#hk-checks', ['Lobby', 'Elevators', 'Fitness Studio', 'Pool Deck']);
+    checks('#ls-checks', ['Central Garden', 'Terrace', 'Pool Perimeter'].flatMap(z => [`${z}: watering`, `${z}: pruning`]));
+
+    const reports = $('#ls-list');
+    if (reports) reports.innerHTML = state.lsReports.map(r => `<div class="glass-card mb-2"><p class="card-value-sm mb-0">${badge(iconFor(r.text))}${escapeHtml(r.text)} (${escapeHtml(r.time)})</p></div>`).join('');
+
+    const parking = $('#parking-summary');
+    if (parking) {
+      const used = new Set(state.valetQueue.filter(v => v.status === 'Parked').map(bayOf)).size;
+      parking.innerHTML = `<i class="bi bi-p-square ic"></i>${TOTAL_BAYS - used} of ${TOTAL_BAYS} bays available · ${used} occupied`;
+    }
+  }
+
+  function initDepartmentInteractions() {
+    $('#staff-view')?.addEventListener('click', e => {
+      const check = e.target.closest('.check-btn');
+      if (check) state.checks.done[check.dataset.name] = !state.checks.done[check.dataset.name];
+      const next = e.target.closest('.ticket-next');
+      const t = next && state.managerFeed.tickets.find(x => x.id === next.dataset.id);
+      if (t) {
+        t.progress = TASK_FLOW[Math.min(TASK_FLOW.indexOf(t.progress || 'pending') + 1, 2)];
+        if (t.progress === 'done') t.doneDay = new Date().toDateString();
+        if (t.progress === 'done' && !t.assignee) {
+          t.assignee = 'department staff';
+          state.managerFeed.metrics.openTickets = Math.max(0, state.managerFeed.metrics.openTickets - 1);
+        }
+      }
+      if (check || t) { renderStaff(); renderManager(); }
+    });
+    $('#staff-view')?.addEventListener('input', e => {
+      const t = e.target.matches('.tech-note') && state.managerFeed.tickets.find(x => x.id === e.target.dataset.id);
+      if (t) { t.notes = e.target.value; saveState(); }
+    });
+    $('#ls-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const text = $('#ls-text').value.trim();
+      if (!text) return;
+      state.lsReports.unshift({ text, time: new Date().toLocaleString() });
+      e.target.reset();
+      renderStaff();
+    });
+  }
+
   function renderStaff() {
+    renderDepartment();
+    renderKpis();
+    renderAlerts();
+    saveState();
     const t = $('#staff-tasks-container');
     if (t) {
       t.innerHTML = state.staffTasks.map(tk => `
         <div class="glass-card d-flex justify-content-between align-items-center">
-          <div><p class="card-label mb-0">${tk.label}</p><span class="card-value-sm text-muted-aura">Due ${tk.due}</span></div>
+          <div>${badge(iconFor(tk.label))}<p class="card-label mb-0">${tk.label}</p><span class="card-value-sm text-muted-aura">Due ${tk.due}</span></div>
           <button type="button" class="btn-sm-aura ${tk.status === 'done' ? 'btn-outline-aura' : 'btn-aura'} task-btn" data-id="${tk.id}" ${tk.status === 'done' ? 'disabled' : ''}>${TASK_LABEL[tk.status]}</button>
         </div>
       `).join('');
@@ -975,9 +1194,9 @@
     if (v) {
       v.innerHTML = state.valetQueue.map(vq => `
         <div class="d-flex justify-content-between align-items-center mb-2 valet-row">
-          <span class="card-value-sm">${vq.unit} · ${vq.car}</span>
+          <span class="card-value-sm">${badge('car-front')}${vq.unit} · ${vq.car} · Bay ${bayOf(vq)}</span>
           <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-warning text-dark">${vq.status}</span>
+            ${pill(vq.status)}
             ${vq.status !== 'Parked' ? `<button type="button" class="btn-sm-aura btn-outline-aura advance-valet-btn" data-id="${vq.id}">Advance</button>` : ''}
           </div>
         </div>
@@ -996,6 +1215,9 @@
         const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         if (result) result.textContent = `Pass QR-AURA-${state.guestPass.code} verified — Guest of ${getOwnerUnitShort()} · ${ts}`;
         this.textContent = 'Scan QR pass';
+        rollDay();
+        state.stats.scans += 1;
+        renderStaff();
         this.disabled = false;
         setTimeout(() => line?.classList.remove('paused'), 600);
       }, 900);
@@ -1012,14 +1234,17 @@
       const code = String(Math.floor(1000 + Math.random() * 9000));
       const newLocker = { id: `L${state.lockers.length + 1}`, locker, carrier, code, claimed: false };
       state.lockers.push(newLocker);
+      rollDay();
+      state.stats.parcels += 1;
+      renderStaff();
 
       pushAlert({
         type: 'parcel',
-        text: `Aura noticed: Parcel arrived for Unit ${unit} in Locker ${locker} (Code: ${code})`,
+        text: `Parcel arrived for Unit ${unit} in Locker ${locker} (Code: ${code})`,
         actionLabel: 'View locker',
         meta: { lockerId: newLocker.id, locker, unit },
         toast: `Owner of Unit ${unit} notified of parcel in Locker ${locker}`,
-        toastGlyph: '📦'
+        toastGlyph: 'bi-box-seam'
       });
 
       if (confirm) confirm.textContent = `Logged parcel for Unit ${unit}, locker ${locker} ✓`;
@@ -1030,6 +1255,10 @@
     $('#incident-form')?.addEventListener('submit', e => {
       e.preventDefault();
       const type = $('#incident-type')?.value || 'Other';
+      const detail = $('#incident-detail')?.value.trim();
+      if (!detail) return;
+      state.managerFeed.incidents.unshift({ type, detail, time: new Date().toLocaleString() });
+      renderManager();
       const confirm = $('#incident-confirm');
       if (confirm) confirm.textContent = `Incident report filed (${type}) ✓`;
       e.target.reset();
@@ -1059,7 +1288,35 @@
     });
   }
 
+  function renderAlerts() {
+    const open = state.sosAlerts.filter(a => a.status !== 'resolved');
+    $$('.sos-alerts').forEach(box => {
+      box.innerHTML = open.map(a => `
+        <div class="glass-card mb-2" style="border-color:var(--red)">
+          <p class="card-label mb-1" style="color:var(--red)">${badge('shield-exclamation')}Emergency SOS: ${escapeHtml(a.unit)}</p>
+          <p class="card-value-sm">${escapeHtml(a.time)}</p>
+          <button type="button" class="btn-outline-aura btn-sm-aura sos-next" data-id="${a.id}">${a.status === 'active' ? 'Acknowledge' : 'Resolve'}</button>
+        </div>`).join('') || '<p class="card-value-sm">No active SOS alerts.</p>';
+    });
+    const list = $('#manager-incidents');
+    if (list) list.innerHTML = state.managerFeed.incidents.map(i => `
+      <div class="glass-card mb-2">
+        <p class="card-label mb-1">${badge('journal-text')}${escapeHtml(i.type)}</p>
+        <p class="card-value-sm mb-0">${escapeHtml(i.detail)} (${escapeHtml(i.time)})</p>
+      </div>`).join('') || '<p class="card-value-sm">No incidents filed.</p>';
+  }
+
+  document.addEventListener('click', e => {
+    const id = e.target.closest('.sos-next')?.dataset.id;
+    const alert = state.sosAlerts.find(a => a.id === id);
+    if (!alert) return;
+    alert.status = alert.status === 'active' ? 'acknowledged' : 'resolved';
+    renderManager();
+    renderStaff();
+  });
+
   function initAll() {
+    writeStorage('aura_staff_accounts', JSON.stringify(getStaffAccounts()));
     syncOwnerUnit();
 
     initTheme();
@@ -1071,6 +1328,7 @@
     initIntercomModal();
     initManagerInteractions();
     initStaffInteractions();
+    initDepartmentInteractions();
   }
 
   if (document.readyState === 'loading') {

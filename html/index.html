@@ -8,46 +8,48 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="../css/index.css">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 </head>
 <body>
 
 <div id="app-container">
 
   <button type="button" class="theme-toggle" id="theme-toggle-btn" aria-label="Toggle theme">
-    <span class="icon-dark">🌙</span>
-    <span class="icon-light">☀️</span>
+    <span class="icon-dark"><i class="bi bi-moon-stars ic" aria-hidden="true"></i></span>
+    <span class="icon-light"><i class="bi bi-sun ic" aria-hidden="true"></i></span>
   </button>
 
   <div id="toast-host" aria-live="polite"></div>
 
   <div id="login-view">
     <div class="login-brand">
-      <div class="login-glyph">🏘️</div>
+      <div class="login-glyph"><i class="bi bi-buildings ic" aria-hidden="true"></i></div>
       <h1>Aura Smart Living</h1>
       <p class="login-subtitle">Ultra-Luxury Penthouse Management</p>
     </div>
 
     <div class="login-role-cards" id="login-role-cards">
       <button type="button" class="login-role-card active" data-role="owner">
-        <span class="login-role-icon">⌂</span>
+        <span class="login-role-icon"><i class="bi bi-house-door ic" aria-hidden="true"></i></span>
         <span class="login-role-text">
           <span class="login-role-title">Owner</span>
         </span>
       </button>
       <button type="button" class="login-role-card" data-role="manager">
-        <span class="login-role-icon">◈</span>
+        <span class="login-role-icon"><i class="bi bi-briefcase ic" aria-hidden="true"></i></span>
         <span class="login-role-text">
           <span class="login-role-title">Building Manager</span>
         </span>
       </button>
       <button type="button" class="login-role-card" data-role="staff">
-        <span class="login-role-icon">▦</span>
+        <span class="login-role-icon"><i class="bi bi-person-badge ic" aria-hidden="true"></i></span>
         <span class="login-role-text">
           <span class="login-role-title">Staff Console</span>
         </span>
       </button>
     </div>
 
+    <div class="mb-3 d-none" id="staff-group"><label class="subsection-title" for="login-staff-department"><i class="bi bi-diagram-3 ic" aria-hidden="true"></i>Department</label><select class="aura-input" id="login-staff-department"><option value="security">Security &amp; Concierge</option><option value="maintenance">Maintenance &amp; Engineering</option><option value="housekeeping">Housekeeping &amp; Cleaning</option><option value="landscaping">Landscaping &amp; Gardening</option><option value="valet">Valet &amp; Parking</option></select></div>
     <p class="subsection-title text-center mb-2">Security PIN</p>
     <div class="pin-dots mb-3">
       <span class="pin-dot" id="lpd0"></span>
@@ -67,7 +69,7 @@
       <button type="button" class="pin-key" data-key="9">9</button>
       <button type="button" class="pin-key" data-key="clear">Clear</button>
       <button type="button" class="pin-key" data-key="0">0</button>
-      <button type="button" class="pin-key" data-key="back">⌫</button>
+      <button type="button" class="pin-key" data-key="back" aria-label="Delete"><i class="bi bi-backspace ic" aria-hidden="true"></i></button>
     </div>
 
     <p class="login-error" id="login-error">&nbsp;</p>
@@ -93,6 +95,7 @@
             <label class="subsection-title" for="signup-unit">Unit Number</label>
             <input type="text" class="aura-input" id="signup-unit" placeholder="e.g. PH-12" required>
           </div>
+          <div class="mb-2 d-none" id="signup-dept-group"><label class="subsection-title" for="signup-department">Department</label><select class="aura-input" id="signup-department"><option value="security">Security &amp; Concierge</option><option value="maintenance">Maintenance &amp; Engineering</option><option value="housekeeping">Housekeeping &amp; Cleaning</option><option value="landscaping">Landscaping &amp; Gardening</option><option value="valet">Valet &amp; Parking</option></select></div>
           <div class="mb-3">
             <label class="subsection-title" for="signup-pin">4-Digit PIN</label>
             <input type="password" maxlength="4" class="aura-input" id="signup-pin" placeholder="••••" required>
@@ -111,12 +114,12 @@
       </div>
       <div class="header-actions">
         <span class="status-badge"><span class="dot"></span>Online</span>
-        <button type="button" class="btn-logout" aria-label="Log out">⎋</button>
+        <button type="button" class="btn-logout" aria-label="Log out"><i class="bi bi-box-arrow-right ic" aria-hidden="true"></i></button>
       </div>
     </header>
 
     <div class="aura-card" id="aura-ai-card">
-      <div class="aura-glyph">🏘️</div>
+      <div class="aura-glyph"><i class="bi bi-buildings ic" aria-hidden="true"></i></div>
       <div class="aura-copy">
         <p class="aura-label" id="aura-label">Aura noticed</p>
         <p class="aura-text" id="aura-dynamic-text">Sunset is in 22 minutes. Shall I warm the living room and lower the west shades?</p>
@@ -136,7 +139,7 @@
         <div class="residence-cards">
           <div class="glass-card mb-2">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="card-label">Thermostat</span>
+              <span class="card-label"><i class="bi bi-thermometer-half ic" aria-hidden="true"></i>Thermostat</span>
               <span class="card-value" id="temp-readout">72°F</span>
             </div>
             <input type="range" class="aura-range" id="thermostat-slider" min="60" max="82" value="72" aria-label="Thermostat temperature">
@@ -144,7 +147,7 @@
 
           <div class="glass-card mb-2">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="card-label">Private Storage Unit B-4</span>
+              <span class="card-label"><i class="bi bi-box-seam ic" aria-hidden="true"></i>Private Storage Unit B-4</span>
               <span class="card-value-sm" id="storage-temp">14°F</span>
             </div>
             <div class="d-flex justify-content-between align-items-center mb-1">
@@ -158,7 +161,7 @@
 
           <div class="glass-card mb-2">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="card-label">Private Parking Bay B-12</span>
+              <span class="card-label"><i class="bi bi-p-square ic" aria-hidden="true"></i>Private Parking Bay B-12</span>
               <span class="status-pill">Monitored &amp; Secure</span>
             </div>
             <p class="card-value-sm mb-0">Range Rover Autobiography · Parked</p>
@@ -166,14 +169,14 @@
 
           <div class="action-tile-row">
             <button type="button" class="glass-card action-tile" data-bs-toggle="modal" data-bs-target="#pinModal">
-              <span class="card-label d-block">⌘ Smart Lock</span>
+              <span class="card-label d-block"><i class="bi bi-lock ic" aria-hidden="true"></i>Smart Lock</span>
             </button>
             <button type="button" class="glass-card action-tile" data-bs-toggle="modal" data-bs-target="#intercomModal">
-              <span class="card-label d-block">◐ Intercom</span>
+              <span class="card-label d-block"><i class="bi bi-camera-video ic" aria-hidden="true"></i>Intercom</span>
             </button>
           </div>
         </div>
-        <button type="button" class="btn-outline-aura mt-2" id="valet-request-btn">Request valet</button>
+        <button type="button" class="btn-outline-aura mt-2" id="valet-request-btn"><i class="bi bi-car-front ic" aria-hidden="true"></i>Request valet</button>
       </div>
 
       <div class="tab-panel d-none" id="lifestyle-tab">
@@ -184,38 +187,38 @@
         <p class="subsection-title">On-demand services</p>
         <div class="service-grid mb-3">
           <button type="button" class="glass-card service-card" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Cleaning">
-            <span class="service-icon">✺</span>
+            <span class="service-icon"><i class="bi bi-stars ic" aria-hidden="true"></i></span>
             <span class="card-label">Cleaning</span>
           </button>
           <button type="button" class="glass-card service-card" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Plumbing">
-            <span class="service-icon">⚙</span>
+            <span class="service-icon"><i class="bi bi-wrench ic" aria-hidden="true"></i></span>
             <span class="card-label">Plumbing</span>
           </button>
           <button type="button" class="glass-card service-card" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Pressing">
-            <span class="service-icon">✂</span>
+            <span class="service-icon"><i class="bi bi-wind ic" aria-hidden="true"></i></span>
             <span class="card-label">Pressing</span>
           </button>
           <button type="button" class="glass-card service-card" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Handyman">
-            <span class="service-icon">◈</span>
+            <span class="service-icon"><i class="bi bi-hammer ic" aria-hidden="true"></i></span>
             <span class="card-label">Handyman</span>
           </button>
         </div>
 
         <p class="subsection-title">Amenities</p>
         <div class="glass-card d-flex justify-content-between align-items-center mb-2">
-          <div><p class="card-label mb-0">Spa &amp; Wellness</p><p class="card-value-sm mb-0">Next opening 9:00 AM</p></div>
+          <div><p class="card-label mb-0"><i class="bi bi-flower2 ic" aria-hidden="true"></i>Spa &amp; Wellness</p><p class="card-value-sm mb-0">Next opening 9:00 AM</p></div>
           <button type="button" class="btn-outline-aura btn-sm-aura" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Spa &amp; Wellness">Book</button>
         </div>
         <div class="glass-card d-flex justify-content-between align-items-center mb-2">
-          <div><p class="card-label mb-0">Private Dining Room</p><p class="card-value-sm mb-0">Next opening 6:30 PM</p></div>
+          <div><p class="card-label mb-0"><i class="bi bi-cup-hot ic" aria-hidden="true"></i>Private Dining Room</p><p class="card-value-sm mb-0">Next opening 6:30 PM</p></div>
           <button type="button" class="btn-outline-aura btn-sm-aura" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Private Dining Room">Book</button>
         </div>
         <div class="glass-card d-flex justify-content-between align-items-center mb-2">
-          <div><p class="card-label mb-0">Fitness Studio</p><p class="card-value-sm mb-0">Open now · 3 present</p></div>
+          <div><p class="card-label mb-0"><i class="bi bi-heart-pulse ic" aria-hidden="true"></i>Fitness Studio</p><p class="card-value-sm mb-0">Open now · 3 present</p></div>
           <button type="button" class="btn-outline-aura btn-sm-aura" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Fitness Studio">Book</button>
         </div>
         <div class="glass-card d-flex justify-content-between align-items-center mb-2">
-          <div><p class="card-label mb-0">Rooftop Infinity Pool</p><p class="card-value-sm mb-0">Closes 10:00 PM · Heated 82°F</p></div>
+          <div><p class="card-label mb-0"><i class="bi bi-water ic" aria-hidden="true"></i>Rooftop Infinity Pool</p><p class="card-value-sm mb-0">Closes 10:00 PM · Heated 82°F</p></div>
           <button type="button" class="btn-outline-aura btn-sm-aura" data-bs-toggle="modal" data-bs-target="#bookingModal" data-service="Rooftop Infinity Pool">Book</button>
         </div>
       </div>
@@ -223,14 +226,14 @@
       <div class="tab-panel d-none" id="passes-tab">
         <h2 class="section-title">Passes &amp; access</h2>
         <div class="glass-card text-center mb-3">
-          <p class="card-label mb-2">Active Guest Pass</p>
+          <p class="card-label mb-2"><i class="bi bi-qr-code ic" aria-hidden="true"></i>Active Guest Pass</p>
           <div class="qr-wrap" id="qr-wrap" aria-label="Guest pass QR code"></div>
           <p class="card-value-sm mt-2 mb-3" id="qr-code-text">QR-AURA-8892</p>
           <button type="button" class="btn-outline-aura btn-sm-aura" id="qr-generate-btn">Generate new pass</button>
         </div>
 
         <div class="glass-card mb-3">
-          <p class="subsection-title mb-2">Contractor schedule</p>
+          <p class="subsection-title mb-2"><i class="bi bi-calendar-week ic" aria-hidden="true"></i>Contractor schedule</p>
           <div class="d-flex justify-content-between align-items-start">
             <div>
               <p class="card-label mb-1">Kitchen renovation — Merrow &amp; Co.</p>
@@ -241,7 +244,7 @@
         </div>
 
         <button type="button" class="btn-sos" id="sos-btn">
-          <span class="btn-sos-icon">⚠</span>
+          <span class="btn-sos-icon"><i class="bi bi-exclamation-triangle ic" aria-hidden="true"></i></span>
           <span id="sos-label">Emergency SOS</span>
         </button>
         <p class="broadcast-confirm" id="sos-confirm">&nbsp;</p>
@@ -255,14 +258,14 @@
         <div class="card-grid mb-3">
           <div class="glass-card">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="card-label">Capital Reserve Fund</span>
+              <span class="card-label"><i class="bi bi-piggy-bank ic" aria-hidden="true"></i>Capital Reserve Fund</span>
               <span class="card-value-sm" id="reserve-fund-pct">72% funded</span>
             </div>
             <div class="aura-progress"><div class="progress-bar" id="reserve-fund-bar" style="width:72%"></div></div>
           </div>
 
           <div class="glass-card">
-            <p class="card-label mb-1">Roof Replacement Vote</p>
+            <p class="card-label mb-1"><i class="bi bi-check2-square ic" aria-hidden="true"></i>Roof Replacement Vote</p>
             <p class="card-value-sm text-muted-aura mb-2" id="vote-status-text">Open for owner vote</p>
             <button type="button" class="btn-outline-aura btn-sm-aura" id="open-vote-btn" data-bs-toggle="modal" data-bs-target="#voteModal">Review &amp; vote</button>
           </div>
@@ -274,19 +277,19 @@
 
     <nav class="aura-bottom-nav">
       <button type="button" class="nav-item active" data-tab="residence-tab">
-        <span class="nav-icon">⌂</span>
+        <span class="nav-icon"><i class="bi bi-house-door ic" aria-hidden="true"></i></span>
         <span class="nav-label">Residence</span>
       </button>
       <button type="button" class="nav-item" data-tab="lifestyle-tab">
-        <span class="nav-icon">✺</span>
+        <span class="nav-icon"><i class="bi bi-stars ic" aria-hidden="true"></i></span>
         <span class="nav-label">Lifestyle</span>
       </button>
       <button type="button" class="nav-item" data-tab="passes-tab">
-        <span class="nav-icon">▦</span>
+        <span class="nav-icon"><i class="bi bi-qr-code ic" aria-hidden="true"></i></span>
         <span class="nav-label">Passes</span>
       </button>
       <button type="button" class="nav-item" data-tab="finance-tab">
-        <span class="nav-icon">◈</span>
+        <span class="nav-icon"><i class="bi bi-wallet2 ic" aria-hidden="true"></i></span>
         <span class="nav-label">Finance</span>
       </button>
     </nav>
@@ -300,23 +303,27 @@
       </div>
       <div class="header-actions">
         <span class="status-badge"><span class="dot"></span>Online</span>
-        <button type="button" class="btn-logout" aria-label="Log out">⎋</button>
+        <button type="button" class="btn-logout" aria-label="Log out"><i class="bi bi-box-arrow-right ic" aria-hidden="true"></i></button>
       </div>
     </header>
 
     <div class="manager-layout">
       <div class="manager-main">
         <div class="row g-2 mb-3" id="manager-metrics"></div>
+        <div class="sos-alerts"></div>
 
-        <h2 class="section-title">Priority actions</h2>
+        <h2 class="section-title"><i class="bi bi-clipboard-check ic" aria-hidden="true"></i>Priority actions</h2>
         <div id="manager-permits-container" class="mb-3 card-grid"></div>
 
-        <h2 class="section-title">Dispatch tickets</h2>
+        <h2 class="section-title"><i class="bi bi-journal-text ic" aria-hidden="true"></i>Incident reports</h2>
+        <div id="manager-incidents" class="mb-3"></div>
+
+        <h2 class="section-title"><i class="bi bi-ticket-perforated ic" aria-hidden="true"></i>Dispatch tickets</h2>
         <div id="manager-tickets-container" class="mb-3 card-grid"></div>
       </div>
 
       <div class="manager-side">
-        <h2 class="section-title">Broadcast to residents</h2>
+        <h2 class="section-title"><i class="bi bi-megaphone ic" aria-hidden="true"></i>Broadcast to residents</h2>
         <form id="broadcast-form" class="glass-card">
           <div class="mb-2">
             <label class="subsection-title" for="broadcast-message">Message</label>
@@ -345,14 +352,14 @@
       </div>
       <div class="header-actions">
         <span class="status-badge"><span class="dot"></span>On shift</span>
-        <button type="button" class="btn-logout" aria-label="Log out">⎋</button>
+        <button type="button" class="btn-logout" aria-label="Log out"><i class="bi bi-box-arrow-right ic" aria-hidden="true"></i></button>
       </div>
     </header>
 
-    <div class="staff-layout">
-      <div class="staff-col">
-        <div class="glass-card text-center mb-3">
-          <p class="card-label mb-2">Gate Scanner</p>
+    <section class="dept-page d-none" data-dept="security">
+<p class="eyebrow"><i class="bi bi-shield-check ic" aria-hidden="true"></i>Security &amp; Concierge</p>
+<div class="staff-layout"><div class="staff-col"><div class="sos-alerts"></div><div class="glass-card text-center mb-3">
+          <p class="card-label mb-2"><i class="bi bi-upc-scan ic" aria-hidden="true"></i>Gate Scanner</p>
           <div class="scanner-frame" id="scanner-frame">
             <div class="scanner-line" id="scanner-line"></div>
             <div class="scanner-corner tl"></div>
@@ -363,8 +370,7 @@
           <button type="button" class="btn-aura mt-3" id="gate-scan-btn">Scan QR pass</button>
           <p class="scan-result" id="scan-result">&nbsp;</p>
         </div>
-
-        <h2 class="section-title">Log a parcel</h2>
+<h2 class="section-title"><i class="bi bi-box-seam ic" aria-hidden="true"></i>Log a parcel</h2>
         <form id="parcel-form" class="glass-card mb-3">
           <div class="mb-2">
             <label class="subsection-title" for="parcel-unit">Unit Number</label>
@@ -380,9 +386,7 @@
           </div>
           <button type="submit" class="btn-outline-aura">Log parcel</button>
           <p class="broadcast-confirm" id="parcel-confirm">&nbsp;</p>
-        </form>
-
-        <h2 class="section-title">Incident report</h2>
+        </form></div><div class="staff-col"><h2 class="section-title"><i class="bi bi-journal-text ic" aria-hidden="true"></i>Incident report</h2>
         <form id="incident-form" class="glass-card">
           <div class="mb-2">
             <label class="subsection-title" for="incident-type">Incident Type</label>
@@ -399,17 +403,24 @@
           </div>
           <button type="submit" class="btn-outline-aura">File report</button>
           <p class="broadcast-confirm" id="incident-confirm">&nbsp;</p>
-        </form>
-      </div>
-
-      <div class="staff-col">
-        <h2 class="section-title">Assigned tasks</h2>
-        <div id="staff-tasks-container" class="mb-3 card-grid"></div>
-
-        <h2 class="section-title">Valet queue</h2>
-        <div class="glass-card mb-3" id="staff-valet-container"></div>
-      </div>
-    </div>
+        </form></div></div>
+</section>
+<section class="dept-page d-none" data-dept="maintenance">
+<p class="eyebrow"><i class="bi bi-tools ic" aria-hidden="true"></i>Maintenance &amp; Engineering</p>
+<h2 class="section-title"><i class="bi bi-tools ic" aria-hidden="true"></i>Technical tickets</h2><div id="maint-list" class="card-grid"></div>
+</section>
+<section class="dept-page d-none" data-dept="housekeeping">
+<p class="eyebrow"><i class="bi bi-stars ic" aria-hidden="true"></i>Housekeeping &amp; Cleaning</p>
+<h2 class="section-title"><i class="bi bi-stars ic" aria-hidden="true"></i>Resident bookings</h2><div id="hk-list" class="card-grid mb-3"></div><h2 class="section-title"><i class="bi bi-clipboard-check ic" aria-hidden="true"></i>Common-area inspection</h2><div id="hk-checks" class="card-grid mb-3"></div><h2 class="section-title"><i class="bi bi-list-task ic" aria-hidden="true"></i>Assigned tasks</h2><div id="staff-tasks-container" class="mb-3 card-grid"></div>
+</section>
+<section class="dept-page d-none" data-dept="landscaping">
+<p class="eyebrow"><i class="bi bi-flower1 ic" aria-hidden="true"></i>Landscaping &amp; Gardening</p>
+<h2 class="section-title"><i class="bi bi-flower1 ic" aria-hidden="true"></i>Watering and pruning today</h2><div id="ls-checks" class="card-grid mb-3"></div><h2 class="section-title"><i class="bi bi-tree ic" aria-hidden="true"></i>Outdoor requests and reports</h2><form id="ls-form" class="glass-card mb-2"><input class="aura-input mb-2" id="ls-text" aria-label="Report" placeholder="e.g. Broken sprinkler on Terrace" required><button type="submit" class="btn-outline-aura">Add report</button></form><div id="ls-list"></div>
+</section>
+<section class="dept-page d-none" data-dept="valet">
+<p class="eyebrow"><i class="bi bi-car-front ic" aria-hidden="true"></i>Valet &amp; Parking</p>
+<h2 class="section-title"><i class="bi bi-car-front ic" aria-hidden="true"></i>Valet queue</h2><div class="glass-card mb-3" id="staff-valet-container"></div><h2 class="section-title"><i class="bi bi-p-square ic" aria-hidden="true"></i>Parking bays</h2><div class="glass-card" id="parking-summary"></div>
+</section>
   </div>
 
 </div>
@@ -437,7 +448,7 @@
         <button type="button" class="pin-key" data-key="9">9</button>
         <button type="button" class="pin-key" data-key="clear">Clear</button>
         <button type="button" class="pin-key" data-key="0">0</button>
-        <button type="button" class="pin-key" data-key="back">⌫</button>
+        <button type="button" class="pin-key" data-key="back" aria-label="Delete"><i class="bi bi-backspace ic" aria-hidden="true"></i></button>
       </div>
       <p class="pin-status" id="pin-status">&nbsp;</p>
     </div>
